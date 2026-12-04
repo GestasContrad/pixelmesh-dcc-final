@@ -1,0 +1,406 @@
+openapi: 3.0.3
+info:
+  title: PixelMesh Distributed Image Processing API
+  version: "1.0.0"
+  description: >
+    REST API contract for PixelMesh (Topic T1). Clients submit images for
+    asynchronous thumbnail generation and poll job status or download the
+    resulting thumbnail. All JSON responses include `served_by` to confirm
+    load balancing across stateless API instances behind Nginx.
+
+servers:
+  - url: http://localhost:8080
+    description: Local Nginx load balancer entrypoint
+
+x-timeouts:
+  client_upload_timeout_sec: 15
+  mongodb_server_selection_timeout_ms: 5000
+  redis_socket_timeout_sec: 3
+  s3_operation_timeout_sec: 10
+  nginx_proxy_connect_timeout_sec: 3
+  nginx_proxy_read_timeout_sec: 15
+
+paths:
+  /health:
+    get:
+      summary: Health check for API instance and external dependencies
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Service instance and dependencies are healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: One or more external dependencies are unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /api/v1/jobs:
+    post:
+      summary: Submit an image for asynchronous thumbnail generation
+      operationId: createImageJob
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Image file (JPEG, PNG, or WEBP; max 5 MB)
+                width:
+                  type: integer
+                  minimum: 32
+                  maximum: 2048
+                  default: 256
+                  description: Target thumbnail width in pixels
+                height:
+                  type: integer
+                  minimum: 32
+                  maximum: 2048
+                  default: 256
+                  description: Target thumbnail height in pixels
+                output_format:
+                  type: string
+                  enum: [png, jpeg, webp]
+                  default: png
+                  description: Output thumbnail image format
+      responses:
+        "202":
+          description: Job accepted and queued for asynchronous processing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobAcceptedResponse"
+        "400":
+          description: Invalid input (missing file, unsupported image type, invalid dimensions or format)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "413":
+          description: Uploaded file exceeds maximum allowed size (5 MB)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: External dependency unavailable (MongoDB primary election, Redis, or S3 outage)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    get:
+      summary: List recent image processing jobs
+      operationId: listJobs
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: List of recent jobs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobListResponse"
+        "400":
+          description: Invalid query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Database unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/jobs/{job_id}:
+    get:
+      summary: Get current status and metadata of an image processing job
+      operationId: getJobStatus
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          description: UUIDv4 job identifier
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Job metadata and processing status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobStatusResponse"
+        "400":
+          description: Invalid UUID format for job_id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Job not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Database unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/jobs/{job_id}/thumbnail:
+    get:
+      summary: Download generated thumbnail image
+      operationId: downloadThumbnail
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          description: UUIDv4 job identifier
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Generated thumbnail binary stream
+          headers:
+            X-Served-By:
+              description: Identifier of the API instance that served the request
+              schema:
+                type: string
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Invalid UUID format for job_id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Job or thumbnail object not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: >
+            Thumbnail cannot be downloaded because the job has not completed successfully.
+            Returns error code `JOB_NOT_READY` when the job status is `QUEUED` or `PROCESSING`,
+            and `JOB_FAILED` when the job ended with status `FAILED`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                jobNotReady:
+                  summary: Job is still queued or processing
+                  value:
+                    error: JOB_NOT_READY
+                    message: Thumbnail is not ready yet; current job status is PROCESSING.
+                    served_by: api1
+                jobFailed:
+                  summary: Job failed during processing
+                  value:
+                    error: JOB_FAILED
+                    message: Thumbnail cannot be downloaded because job processing failed.
+                    served_by: api1
+        "503":
+          description: Database or Object Storage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    JobStatusEnum:
+      type: string
+      enum:
+        - QUEUED
+        - PROCESSING
+        - COMPLETED
+        - FAILED
+
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - served_by
+        - dependencies
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        served_by:
+          type: string
+          example: api1
+        dependencies:
+          type: object
+          properties:
+            mongodb:
+              type: string
+              enum: [up, down]
+            redis:
+              type: string
+              enum: [up, down]
+            object_storage:
+              type: string
+              enum: [up, down]
+
+    JobAcceptedResponse:
+      type: object
+      required:
+        - job_id
+        - status
+        - served_by
+        - status_url
+        - created_at
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [QUEUED]
+        served_by:
+          type: string
+          example: api1
+        status_url:
+          type: string
+          example: /api/v1/jobs/550e8400-e29b-41d4-a716-446655440000
+        created_at:
+          type: string
+          format: date-time
+
+    JobStatusResponse:
+      type: object
+      required:
+        - job_id
+        - status
+        - served_by
+        - original_filename
+        - target_width
+        - target_height
+        - output_format
+        - original_key
+        - notification_sent
+        - created_at
+        - updated_at
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/JobStatusEnum"
+        served_by:
+          type: string
+          example: api2
+        original_filename:
+          type: string
+          example: sample.jpg
+        target_width:
+          type: integer
+          example: 256
+        target_height:
+          type: integer
+          example: 256
+        output_format:
+          type: string
+          enum: [png, jpeg, webp]
+        original_key:
+          type: string
+          example: raw/550e8400-e29b-41d4-a716-446655440000.jpg
+        thumbnail_key:
+          type: string
+          nullable: true
+          example: thumbnails/550e8400-e29b-41d4-a716-446655440000.png
+        thumbnail_url:
+          type: string
+          nullable: true
+          example: /api/v1/jobs/550e8400-e29b-41d4-a716-446655440000/thumbnail
+        thumbnail_size_bytes:
+          type: integer
+          nullable: true
+        notification_sent:
+          type: boolean
+          description: Indicates whether the serverless notification function successfully processed the job event
+          example: true
+        notification_id:
+          type: string
+          nullable: true
+        error_message:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    JobListResponse:
+      type: object
+      required:
+        - served_by
+        - count
+        - jobs
+      properties:
+        served_by:
+          type: string
+          example: api1
+        count:
+          type: integer
+        jobs:
+          type: array
+          items:
+            $ref: "#/components/schemas/JobStatusResponse"
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+        - served_by
+      properties:
+        error:
+          type: string
+          description: Machine-readable error code (e.g., VALIDATION_ERROR, NOT_FOUND, JOB_NOT_READY, JOB_FAILED, PAYLOAD_TOO_LARGE, SERVICE_UNAVAILABLE)
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: Invalid job_id format; expected UUIDv4.
+        served_by:
+          type: string
+          example: api1
