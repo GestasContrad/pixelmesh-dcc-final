@@ -215,11 +215,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Thumbnail is not ready yet (job is QUEUED, PROCESSING, or FAILED)
+          description: >
+            Thumbnail cannot be downloaded because the job has not completed successfully.
+            Returns error code `JOB_NOT_READY` when the job status is `QUEUED` or `PROCESSING`,
+            and `JOB_FAILED` when the job ended with status `FAILED`.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                jobNotReady:
+                  summary: Job is still queued or processing
+                  value:
+                    error: JOB_NOT_READY
+                    message: Thumbnail is not ready yet; current job status is PROCESSING.
+                    served_by: api1
+                jobFailed:
+                  summary: Job failed during processing
+                  value:
+                    error: JOB_FAILED
+                    message: Thumbnail cannot be downloaded because job processing failed.
+                    served_by: api1
         "503":
           description: Database or Object Storage unavailable
           content:
@@ -339,6 +355,8 @@ components:
           nullable: true
         notification_sent:
           type: boolean
+          description: Indicates whether the serverless notification function successfully processed the job event
+          example: true
         notification_id:
           type: string
           nullable: true
@@ -378,6 +396,7 @@ components:
       properties:
         error:
           type: string
+          description: Machine-readable error code (e.g., VALIDATION_ERROR, NOT_FOUND, JOB_NOT_READY, JOB_FAILED, PAYLOAD_TOO_LARGE, SERVICE_UNAVAILABLE)
           example: VALIDATION_ERROR
         message:
           type: string
