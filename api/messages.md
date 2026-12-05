@@ -1,7 +1,7 @@
 # PixelMesh — Queue & Serverless Event Contract
 
 **Contract Version:** `1.0`  
-**Status:** Proposed for team approval (Stage 1)  
+**Status:** Approved (Stage 1)  
 **Owners:** Adel (author), Stanislav (reviewer)
 
 This document defines the message schemas exchanged between:
@@ -17,7 +17,7 @@ This document defines the message schemas exchanged between:
 - **In-Flight Processing Key:** `pixelmesh:processing` (worker atomically moves messages via `BLMOVE pixelmesh:jobs pixelmesh:processing RIGHT LEFT`)
 - **Dead-Letter Queue Key:** `pixelmesh:dlq` (messages exceeding `MAX_RETRIES = 3` or unparseable JSON)
 - **Acknowledgment Rule:** The worker removes a message from `pixelmesh:processing` (`LREM`) **only after** the thumbnail is uploaded to Object Storage and the final status is written to MongoDB.
-- **Idempotency Rule:** Before processing, the worker queries MongoDB by `job_id`. If `status == "COMPLETED"`, the worker skips reprocessing and acknowledges the duplicate message immediately.
+- **Idempotency Rule:** Before processing, the worker queries MongoDB by `job_id`. If `status in ("COMPLETED", "FAILED")` (any terminal state), the worker skips reprocessing and acknowledges the duplicate message immediately so permanently corrupted jobs are never re-executed.
 
 ---
 
@@ -33,7 +33,7 @@ Serialized as UTF-8 JSON.
 | `original_filename` | `string` | Yes | Sanitized original filename |
 | `target_width` | `integer` | Yes | Target width in pixels (`32` to `2048`) |
 | `target_height` | `integer` | Yes | Target height in pixels (`32` to `2048`) |
-| `output_format` | `string` | Yes | One of `"png"`, `"jpeg"`, `"webp"` |
+| `output_format` | `string` | Yes | One of `"png"`, `"jpeg"`, `"webp"` (aligned with `api/openapi.yaml` v1.0.0) |
 | `attempt` | `integer` | Yes | Processing attempt counter, starts at `1`, max `3` |
 | `created_at` | `string` | Yes | ISO-8601 UTC timestamp |
 
