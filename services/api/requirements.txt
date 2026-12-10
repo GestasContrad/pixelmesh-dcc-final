@@ -1,0 +1,6 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+pymongo==4.10.1
+redis==5.2.1
+boto3==1.35.90

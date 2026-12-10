@@ -1,0 +1,52 @@
+name: PixelMesh CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test:
+    name: Automated Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          if [ -f services/worker/requirements.txt ]; then pip install -r services/worker/requirements.txt; fi
+
+      - name: Run pytest suite
+        env:
+          PYTHONPATH: .
+        run: pytest -v
+
+  package:
+    name: Validate Compose & Package Services
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose configuration
+        run: |
+          cp .env.example .env
+          docker compose config -q
+
+      - name: Build API Docker image
+        run: docker build -f services/api/Dockerfile -t pixelmesh-api:ci .
+
+      - name: Build Worker & Function images (if present)
+        run: |
+          if [ -f services/worker/Dockerfile ]; then docker build -f services/worker/Dockerfile -t pixelmesh-worker:ci .; fi
+          if [ -f functions/Dockerfile ]; then docker build -f functions/Dockerfile -t pixelmesh-function:ci .; fi
