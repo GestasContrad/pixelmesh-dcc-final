@@ -24,6 +24,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
           if [ -f services/worker/requirements.txt ]; then pip install -r services/worker/requirements.txt; fi
+          if [ -f functions/requirements.txt ]; then pip install -r functions/requirements.txt; fi
 
       - name: Run pytest suite
         env:

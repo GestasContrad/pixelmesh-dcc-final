@@ -122,8 +122,9 @@ def create_app(
             cfg.instance_name,
         )
 
-    @app.get("/live")
+    @app.get("/live", include_in_schema=False)
     def liveness():
+        """Internal liveness endpoint used only for container healthchecks."""
         return {"status": "alive", "served_by": cfg.instance_name}
 
     @app.get("/health")

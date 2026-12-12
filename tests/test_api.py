@@ -174,3 +174,39 @@ def test_create_job_returns_503_when_dependency_unavailable():
     )
     assert resp.status_code == 503
     assert resp.json()["error"] == "SERVICE_UNAVAILABLE"
+
+
+def test_health_returns_503_when_dependency_degraded():
+    client, store = _make_client()
+    store.deps["mongodb"] = "down"
+
+    resp = client.get("/health")
+    assert resp.status_code == 503
+    body = resp.json()
+    assert body["status"] == "degraded"
+    assert body["served_by"] == "api-test-1"
+    assert body["dependencies"]["mongodb"] == "down"
+    assert body["dependencies"]["redis"] == "up"
+    assert resp.headers["X-Served-By"] == "api-test-1"
+
+
+def test_list_jobs_returns_jobs_with_limit_and_validates_query():
+    client, _ = _make_client()
+
+    for idx in range(3):
+        create_resp = client.post(
+            "/api/v1/jobs",
+            files={"file": (f"img_{idx}.png", VALID_PNG_BYTES, "image/png")},
+        )
+        assert create_resp.status_code == 202
+
+    list_resp = client.get("/api/v1/jobs?limit=2")
+    assert list_resp.status_code == 200
+    body = list_resp.json()
+    assert body["served_by"] == "api-test-1"
+    assert body["count"] == 2
+    assert len(body["jobs"]) == 2
+
+    invalid_limit = client.get("/api/v1/jobs?limit=0")
+    assert invalid_limit.status_code == 400
+    assert invalid_limit.json()["error"] == "VALIDATION_ERROR"
