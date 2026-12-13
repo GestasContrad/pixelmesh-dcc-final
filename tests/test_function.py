@@ -71,3 +71,26 @@ def test_lambda_handler_rejects_invalid_uuid_or_negative_duration():
     assert resp["statusCode"] == 400
     body = json.loads(resp["body"])
     assert body["error"] == "VALIDATION_ERROR"
+
+
+def test_lambda_handler_rejects_mismatched_event_status_or_missing_thumbnail_key():
+    job_id = str(uuid.uuid4())
+    mismatched_event = {
+        "body": json.dumps(
+            {
+                "schema_version": "1.0",
+                "event_type": "JOB_COMPLETED",
+                "job_id": job_id,
+                "status": "FAILED",
+                "thumbnail_key": None,
+                "processing_ms": 20,
+                "error_message": None,
+                "timestamp": "2026-12-13T10:05:00Z",
+            }
+        )
+    }
+    resp = lambda_handler(mismatched_event)
+    assert resp["statusCode"] == 400
+    body = json.loads(resp["body"])
+    assert body["error"] == "VALIDATION_ERROR"
+

@@ -42,8 +42,9 @@ def generate_thumbnail(
     try:
         with Image.open(io.BytesIO(image_bytes)) as img:
             img.load()
-            if pil_format == "JPEG" and img.mode in ("RGBA", "LA", "P"):
-                img = img.convert("RGB")
+            if pil_format == "JPEG":
+                if img.mode not in ("RGB", "L"):
+                    img = img.convert("RGB")
             elif img.mode not in ("RGB", "RGBA", "L"):
                 img = img.convert("RGBA")
 
@@ -133,6 +134,10 @@ class ImageJobProcessor:
         """
         try:
             msg = json.loads(raw_message)
+            if msg.get("schema_version") != "1.0":
+                raise ValueError(
+                    f"Unsupported schema_version: {msg.get('schema_version')!r}"
+                )
             job_id = msg["job_id"]
             original_key = msg["original_key"]
             target_width = int(msg["target_width"])

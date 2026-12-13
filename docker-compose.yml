@@ -82,7 +82,7 @@ services:
             });
           }
         '
-        until [ "$$(mongosh --quiet --host mongo1:27017 --eval 'rs.isMaster().ismaster')" = "true" ]; do
+          until [ "$$(mongosh --quiet --host mongo1:27017 --eval 'rs.hello().isWritablePrimary')" = "true" ]; do
           echo "Waiting for mongo1 to become primary..."
           sleep 2
         done

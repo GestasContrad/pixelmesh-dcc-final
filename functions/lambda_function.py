@@ -140,11 +140,33 @@ def lambda_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]
     thumbnail_key = payload.get("thumbnail_key")
     error_message = payload.get("error_message")
 
-    if status == "COMPLETED":
-        summary = (
-            f"Thumbnail ready at {thumbnail_key} ({processing_ms} ms)"
-        )
+    if event_type == "JOB_COMPLETED":
+        if status != "COMPLETED":
+            return _response(
+                400,
+                {
+                    "error": "VALIDATION_ERROR",
+                    "message": "event_type JOB_COMPLETED requires status COMPLETED.",
+                },
+            )
+        if not isinstance(thumbnail_key, str) or not thumbnail_key.strip():
+            return _response(
+                400,
+                {
+                    "error": "VALIDATION_ERROR",
+                    "message": "JOB_COMPLETED event requires a non-empty thumbnail_key.",
+                },
+            )
+        summary = f"Thumbnail ready at {thumbnail_key} ({processing_ms} ms)"
     else:
+        if status != "FAILED":
+            return _response(
+                400,
+                {
+                    "error": "VALIDATION_ERROR",
+                    "message": "event_type JOB_FAILED requires status FAILED.",
+                },
+            )
         summary = (
             f"Job {job_id} failed after {processing_ms} ms: "
             f"{error_message or 'unknown error'}"
@@ -158,5 +180,6 @@ def lambda_handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]
         "summary": summary,
         "processed_at": _utc_now_iso(),
     }
+
     print(f"[ServerlessNotification] {json.dumps(result)}", flush=True)
     return _response(200, result)
