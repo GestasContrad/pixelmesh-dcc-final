@@ -1,0 +1,23 @@
+[2026-12-14T22:01:15Z] === FAILURE EXPERIMENT 2: STOP MONGODB PRIMARY (mongo1) ===
+[2026-12-14T22:01:15Z] --- PHASE 1: Baseline (3-node Replica Set rs0 healthy) ---
+[2026-12-14T22:01:17Z] Replica set state: ["mongo1:27017=PRIMARY","mongo2:27017=SECONDARY","mongo3:27017=SECONDARY"]
+[2026-12-14T22:01:18Z] Baseline POST /api/v1/jobs -> HTTP 202 body={"job_id":"809c86c0-4fe2-4a77-8403-f892713e35d1","status":"QUEUED","served_by":"api1","status_url":"/api/v1/jobs/809c86c0-4fe2-4a77-8403-f892713e35d1","created_at":"2026-12-14T22:01:18.004516Z"}
+[2026-12-14T22:01:21Z] Baseline GET status -> status=COMPLETED notification_sent=True
+[2026-12-14T22:01:21Z] --- PHASE 2: Stopping primary container pixelmesh-mongo1 ---
+[2026-12-14T22:01:38Z] Probe #1 -> HTTP 202 body={"job_id":"5fd2fb29-d204-41a7-b0a4-89a11c93ed70","status":"QUEUED","served_by":"api1","status_url":"/api/v1/jobs/5fd2fb29-d204-41a7-b0a4-89a11c93ed70","created_at":"2026-12-14T22:01:38.100466Z"}
+[2026-12-14T22:01:41Z] Probe #2 -> HTTP 202 body={"job_id":"0363f593-3b6f-4aa1-9f0b-febd41fbe91c","status":"QUEUED","served_by":"api2","status_url":"/api/v1/jobs/0363f593-3b6f-4aa1-9f0b-febd41fbe91c","created_at":"2026-12-14T22:01:40.748400Z"}
+[2026-12-14T22:01:43Z] Probe #3 -> HTTP 202 body={"job_id":"e68d1109-93c5-44e8-80a8-f9e8a2a904ee","status":"QUEUED","served_by":"api1","status_url":"/api/v1/jobs/e68d1109-93c5-44e8-80a8-f9e8a2a904ee","created_at":"2026-12-14T22:01:43.157521Z"}
+[2026-12-14T22:01:45Z] Probe #4 -> HTTP 202 body={"job_id":"d6b2421f-2e9c-4434-8947-7c71ae271430","status":"QUEUED","served_by":"api2","status_url":"/api/v1/jobs/d6b2421f-2e9c-4434-8947-7c71ae271430","created_at":"2026-12-14T22:01:45.243721Z"}
+[2026-12-14T22:01:47Z] Probe #5 -> HTTP 202 body={"job_id":"e2ffe7d8-6a5f-45ef-818d-a70afec242ca","status":"QUEUED","served_by":"api1","status_url":"/api/v1/jobs/e2ffe7d8-6a5f-45ef-818d-a70afec242ca","created_at":"2026-12-14T22:01:47.347749Z"}
+[2026-12-14T22:01:49Z] Probe #6 -> HTTP 202 body={"job_id":"7b0893ea-1ed9-4ae9-aa10-38aaf5ba7f70","status":"QUEUED","served_by":"api2","status_url":"/api/v1/jobs/7b0893ea-1ed9-4ae9-aa10-38aaf5ba7f70","created_at":"2026-12-14T22:01:49.413078Z"}
+[2026-12-14T22:01:51Z] Probe #7 -> HTTP 202 body={"job_id":"241e2b81-330e-4367-bc35-81352da2fdbd","status":"QUEUED","served_by":"api1","status_url":"/api/v1/jobs/241e2b81-330e-4367-bc35-81352da2fdbd","created_at":"2026-12-14T22:01:51.493331Z"}
+[2026-12-14T22:01:53Z] Probe #8 -> HTTP 202 body={"job_id":"41282645-5cae-48cb-9107-4e62f8e65768","status":"QUEUED","served_by":"api2","status_url":"/api/v1/jobs/41282645-5cae-48cb-9107-4e62f8e65768","created_at":"2026-12-14T22:01:53.585037Z"}
+[2026-12-14T22:01:55Z] Probe #9 -> HTTP 202 body={"job_id":"c865997b-0eaa-47f0-a028-b1db8ffdc631","status":"QUEUED","served_by":"api1","status_url":"/api/v1/jobs/c865997b-0eaa-47f0-a028-b1db8ffdc631","created_at":"2026-12-14T22:01:55.681801Z"}
+[2026-12-14T22:01:57Z] Probe #10 -> HTTP 202 body={"job_id":"50129120-13f9-4bdd-ada0-c45abb965e27","status":"QUEUED","served_by":"api2","status_url":"/api/v1/jobs/50129120-13f9-4bdd-ada0-c45abb965e27","created_at":"2026-12-14T22:01:57.781189Z"}
+[2026-12-14T22:02:00Z] Replica set state after election (via mongo2): ["mongo1:27017=(not reachable/healthy)","mongo2:27017=PRIMARY","mongo3:27017=SECONDARY"]
+[2026-12-14T22:02:03Z] Post-election E2E GET status (5fd2fb29-d204-41a7-b0a4-89a11c93ed70) -> status=COMPLETED notification_sent=True
+[2026-12-14T22:02:03Z] Outage/Failover summary: HTTP_503=0, HTTP_202=10
+[2026-12-14T22:02:03Z] --- PHASE 3: Starting pixelmesh-mongo1 (rejoin & priority=2 step-up) ---
+[2026-12-14T22:02:20Z] Replica set state after recovery (via mongo1): ["mongo1:27017=PRIMARY","mongo2:27017=SECONDARY","mongo3:27017=SECONDARY"]
+[2026-12-14T22:02:20Z] Replication check on recovered cluster (5fd2fb29-d204-41a7-b0a4-89a11c93ed70) -> status=COMPLETED
+[2026-12-14T22:02:20Z] === END OF FAILURE EXPERIMENT 2 ===
