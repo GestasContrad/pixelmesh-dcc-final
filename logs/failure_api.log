@@ -1,0 +1,28 @@
+[2026-12-14T11:48:26Z] === FAILURE EXPERIMENT 1: STOP API INSTANCE (api2) ===
+[2026-12-14T11:48:26Z] --- PHASE 1: Baseline (api1 + api2 healthy) ---
+[2026-12-14T11:48:26Z] Baseline #1 -> 200 served_by=api2 status=ok
+[2026-12-14T11:48:26Z] Baseline #2 -> 200 served_by=api1 status=ok
+[2026-12-14T11:48:26Z] Baseline #3 -> 200 served_by=api2 status=ok
+[2026-12-14T11:48:26Z] Baseline #4 -> 200 served_by=api1 status=ok
+[2026-12-14T11:48:26Z] Baseline #5 -> 200 served_by=api2 status=ok
+[2026-12-14T11:48:26Z] Baseline #6 -> 200 served_by=api1 status=ok
+[2026-12-14T11:48:26Z] Baseline summary: api1=3, api2=3, errors=0
+[2026-12-14T11:48:26Z] --- PHASE 2: Stopping container pixelmesh-api2 ---
+[2026-12-14T11:48:32Z] Outage #1 -> 200 served_by=api1 status=ok
+[2026-12-14T11:48:32Z] Outage #2 -> 200 served_by=api1 status=ok
+[2026-12-14T11:48:35Z] Outage #3 -> 200 served_by=api1 status=ok
+[2026-12-14T11:48:35Z] Outage #4 -> 200 served_by=api1 status=ok
+[2026-12-14T11:48:35Z] Outage #5 -> 200 served_by=api1 status=ok
+[2026-12-14T11:48:35Z] Outage #6 -> 200 served_by=api1 status=ok
+[2026-12-14T11:48:36Z] Outage E2E POST /api/v1/jobs -> 202 job_id=2421adf5-f8a6-4571-bd6c-6d81315e507e served_by=api1
+[2026-12-14T11:48:38Z] Outage E2E GET status -> status=COMPLETED served_by=api1 notification_sent=True thumb_bytes=269
+[2026-12-14T11:48:38Z] Outage summary: api1=6, api2=0, errors=0
+[2026-12-14T11:48:38Z] --- PHASE 3: Starting container pixelmesh-api2 (recovery) ---
+[2026-12-14T11:48:49Z] Recovery #1 -> 200 served_by=api1 status=ok
+[2026-12-14T11:48:49Z] Recovery #2 -> 200 served_by=api2 status=ok
+[2026-12-14T11:48:49Z] Recovery #3 -> 200 served_by=api1 status=ok
+[2026-12-14T11:48:49Z] Recovery #4 -> 200 served_by=api2 status=ok
+[2026-12-14T11:48:49Z] Recovery #5 -> 200 served_by=api1 status=ok
+[2026-12-14T11:48:49Z] Recovery #6 -> 200 served_by=api2 status=ok
+[2026-12-14T11:48:49Z] Recovery summary: api1=3, api2=3, errors=0
+[2026-12-14T11:48:49Z] === END OF FAILURE EXPERIMENT 1 ===

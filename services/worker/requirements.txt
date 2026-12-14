@@ -1,4 +1,4 @@
-Pillow==11.1.0
+Pillow>=11.1.0,<14
 pymongo==4.10.1
 redis==5.2.1
 boto3==1.35.90
